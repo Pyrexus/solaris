@@ -2,6 +2,7 @@
   "name": "solaris",
   "version": "1.0.0",
   "scripts": {
+    "test": "node --test tests/orbits.mjs",
     "build": "tsc --noEmit && vite build",
     "dev": "vite",
     "preview": "vite preview",

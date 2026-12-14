@@ -1,0 +1,81 @@
+import { OrbitControls } from '@react-three/drei'
+import { useFrame, useThree } from '@react-three/fiber'
+import { useEffect, useMemo, useRef } from 'react'
+import { MathUtils, PerspectiveCamera, Vector3 } from 'three'
+import type { OrbitControls as Controls } from 'three-stdlib'
+import { byId } from '../../data/bodies'
+import { locations, radius, useSim } from '../../store/simulation'
+
+export function Flight(){
+  const controls=useRef<Controls>(null!)
+  const {selected,scientific,reset,zoom}=useSim()
+  const camera=useThree(state=>state.camera) as PerspectiveCamera
+  const {width,height}=useThree(state=>state.size)
+  const body=selected?byId[selected]:null
+  const center=locations[selected||'sun']
+  const size=radius(body||byId.sun,scientific)
+  const [start,target,offset,last,delta,relative]=useMemo(()=>Array.from({length:6},()=>new Vector3()),[])
+  const progress=useRef(0)
+  const initial=useRef(true)
+  const previousZoom=useRef(zoom)
+  const shift=useRef([0,0])
+  const startShift=useRef([0,0])
+  const portrait=width<720 && height>width
+  useEffect(()=>{
+    progress.current=0
+    start.copy(camera.position)
+    target.copy(controls.current.target)
+    startShift.current=[...shift.current]
+    if(initial.current) {
+      initial.current=false
+      start.setFromSphericalCoords(54,1.18,3.72)
+      camera.position.copy(start)
+    }
+    last.copy(center)
+  },[reset,scientific,width,height])
+  useFrame((_,elapsed)=>{
+    const orbit=controls.current
+    if(!orbit) return
+    if(progress.current<1){
+      const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
+      progress.current=Math.min(1,progress.current+(reduced?1:elapsed*.78))
+      const amount=MathUtils.smootherstep(progress.current,0,1)
+      if(!body){
+        const distance=(scientific?515:46)*Math.max(1,1.57*height/width)
+        offset.setFromSphericalCoords(distance,Math.PI/2-(portrait?.72:.39),3.72)
+      } else {
+        const ring=selected==='saturn'||selected==='uranus'
+        const distance=size*(portrait?(ring?7.8:4.25)*height/width:ring?8:5.05)
+        offset.copy(center).negate()
+        if(selected==='sun') offset.set(0,0,1)
+        offset.applyAxisAngle(vertical,selected==='saturn'?-.45:.79)
+        offset.y=offset.length()*(ring?.34:.12)
+        offset.setLength(distance)
+      }
+      orbit.target.lerpVectors(target,center,amount)
+      camera.position.copy(start).lerp(delta.copy(center).add(offset),amount)
+      const horizontal=body&&!portrait?Math.min(190,width*.18):0
+      const verticalOffset=body&&portrait?height*.165:0
+      shift.current[0]=MathUtils.lerp(startShift.current[0],horizontal,amount)
+      shift.current[1]=MathUtils.lerp(startShift.current[1],verticalOffset,amount)
+      camera.setViewOffset(width,height,shift.current[0],shift.current[1],width,height)
+    } else if(body){
+      delta.subVectors(center,last)
+      camera.position.add(delta)
+      orbit.target.add(delta)
+    }
+    last.copy(center)
+    orbit.minDistance=body?size*1.19:size*1.25
+    if(zoom!==previousZoom.current){
+      relative.subVectors(camera.position,orbit.target).multiplyScalar(.75**(zoom-previousZoom.current))
+      camera.position.copy(orbit.target).add(relative)
+      previousZoom.current=zoom
+    }
+    const near=Math.max(1e-10,Math.min(.1,camera.position.distanceTo(orbit.target)*.002))
+    if(Math.abs(camera.near-near)>near*.05){camera.near=near;camera.updateProjectionMatrix()}
+    orbit.update()
+    camera.updateMatrixWorld()
+  },-0.5)
+  return <OrbitControls ref={controls} makeDefault dampingFactor={.095} maxDistance={3600} onStart={()=>{progress.current=1}}/>
+}
+const vertical=new Vector3(0,1,0)
