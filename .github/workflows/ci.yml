@@ -1,0 +1,43 @@
+name: Verify
+on:
+  workflow_dispatch:
+    inputs:
+      production:
+        type: boolean
+        description: Test the public Pages deployment
+        default: false
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run check
+      - run: npm test
+      - run: npm run build
+      - run: npm install --no-save playwright@1.55.0
+      - name: Exercise the WebGL scene in Chrome
+        env:
+          SOLARIS_URL: ${{ inputs.production && 'https://solaris-pyrexus.pages.dev' || '' }}
+          BROWSER_CHANNEL: chrome
+        run: |
+          npm run preview -- --host 127.0.0.1 &
+          curl -fsS --retry 10 --retry-delay 1 --retry-connrefused http://127.0.0.1:4173/ -o /dev/null
+          node tests/browser.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: browser-screenshots
+          path: test-results/
+          retention-days: 7
