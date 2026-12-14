@@ -59,7 +59,7 @@ function starGeometry(count: number) {
     directions.set([Math.cos(longitude) * radius, height, Math.sin(longitude) * radius], index * 3)
 
     const warmth = random() ** 2
-    const energy = (0.013 + random() ** 5 * 0.18 + random() ** 80) * (band ? 0.36 : 1)
+    const energy = (0.021 + random() ** 5 * 0.23 + random() ** 80) * (band ? 0.54 : 1)
     spectra.set([0.48 + 0.68 * warmth, 0.73 + 0.12 * warmth, 1.08 - 0.60 * warmth, energy], index * 4)
   }
   const geometry = new InstancedBufferGeometry()
@@ -75,7 +75,7 @@ function starGeometry(count: number) {
 export function Sky({ low }: { low: boolean }) {
   const group = useRef<Group>(null)
   const [dust, setDust] = useState<Texture | null>(null)
-  const stars = useMemo(() => starGeometry(low ? 18500 : 43000), [low])
+  const stars = useMemo(() => starGeometry(low ? 25000 : 46000), [low])
   const size = useThree(state => state.size)
   const uniforms = useMemo(() => ({
     viewportSize: { value: new Vector2(size.width, size.height) },
@@ -97,7 +97,7 @@ export function Sky({ low }: { low: boolean }) {
   useFrame(({ camera }) => group.current?.position.copy(camera.position))
 
   return (
-    <group ref={group} rotation={[-0.28, 0, 0.42, 'YXZ']}>
+    <group ref={group} rotation={[0.48, 0, 0.36, 'YXZ']}>
       {dust && (
         <mesh renderOrder={-10000}>
           <sphereGeometry args={[8000, 96, 32, 0, Math.PI * 2, Math.PI / 4, Math.PI / 2]} />

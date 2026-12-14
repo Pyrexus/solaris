@@ -12,6 +12,7 @@ import { Belts, Orbit } from './Paths'
 const mobile=matchMedia('(pointer:coarse)').matches || navigator.hardwareConcurrency<=4
 const point=new Vector3()
 const pointToBody=new Vector3()
+const pointToParent=new Vector3()
 function World(){
   const {selected,scientific,paths,progress,labels}=useSim()
   const [low,setLow]=useState(mobile)
@@ -48,10 +49,15 @@ function World(){
       const left=(1+point.x)*size.width/2, top=(1-point.y)*size.height/2
       const labelY=top-pixels-17
       const parent=body.parent&&byId[body.parent]
-      const behindParent=parent && parent.id!=='sun' && point.copy(locations[parent.id]).sub(camera.position).length()<distance && point.cross(pointToBody.subVectors(center,camera.position).normalize()).length()<radius(parent,scientific)
+      const behindParent=parent && parent.id!=='sun' && pointToParent.subVectors(locations[parent.id],camera.position).length()<distance && pointToParent.cross(pointToBody.subVectors(center,camera.position).normalize()).length()<radius(parent,scientific)
       const blocked=behindParent||occupied.some(([otherX,otherY])=>Math.abs(left-otherX)<(size.width<600?45:66)&&Math.abs(labelY-otherY)<22)
-      point.copy(center).project(camera)
-      const visible=point.z<1 && point.z> -1 && Math.abs(point.x)<1 && top>45 && top<size.height-65 && pixels<size.height*.15 && !blocked
+      const portrait=size.width<720 && size.height>size.width
+      const headerHeight=size.height<600?54:size.width<760?68:86
+      const footerHeight=size.height<600?66:size.width<760?130:110
+      const margin=selected&&left<size.width/2?70:25
+      const right=selected&&!portrait?size.width*.97-Math.min(345,size.width*.34)-26:size.width-25
+      const bottom=selected&&portrait?size.height*.69-150:size.height-footerHeight
+      const visible=point.z<1 && point.z> -1 && left>margin && left<right && labelY>headerHeight && top<bottom && pixels<size.height*.15 && !blocked
       element.style.visibility=visible?'visible':'hidden'
       if(!visible) continue
       occupied.push([left,labelY])

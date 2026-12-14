@@ -79,7 +79,7 @@ export default function Interface(){
       <nav>
         <button aria-current={!menu&&!selected} onClick={()=>choose(null)}>Overview</button>
         <button aria-current={menu==='explore'} onClick={()=>toggle('explore')}>Explore <ChevronDown/></button>
-        <button aria-current={menu==='about'} onClick={()=>toggle('about')}><span>About</span><CircleHelp/></button>
+        <button aria-label="About" aria-current={menu==='about'} onClick={()=>toggle('about')}><span>About</span><CircleHelp/></button>
       </nav>
       {document.fullscreenEnabled&&<Tool label={full?'Exit fullscreen':'Fullscreen'} action={()=>void (full?document.exitFullscreen():document.documentElement.requestFullscreen()).catch(()=>{})}>{full?<Minimize/>:<Maximize/>}</Tool>}
     </header>

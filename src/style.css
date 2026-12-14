@@ -81,7 +81,7 @@ input{width:100%;min-width:0;padding:2px}
 .rates form button{width:40px;color:var(--amber)}
 .notice{position:absolute;top:18%;left:5%;width:50%;color:var(--muted)}
 .notice button{color:var(--amber)}
-.intro{display:flex;align-items:center;justify-content:center;flex-direction:column;background:#020307;transition:opacity .8s,visibility .8s;font-family:inherit}
+.intro{display:flex;align-items:center;justify-content:center;flex-direction:column;background:#020307;transition:opacity .8s,visibility .8s;font-family:inherit;z-index:10}
 .intro.done{opacity:0;visibility:hidden;pointer-events:none}
 progress{appearance:none;height:2px;margin:18px 0;width:210px;accent-color:var(--amber)}
 progress::-webkit-progress-bar{background:#262934}

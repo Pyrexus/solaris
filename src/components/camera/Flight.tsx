@@ -45,7 +45,10 @@ export function Flight(){
         offset.setFromSphericalCoords(distance,Math.PI/2-(portrait?.72:.39),3.72)
       } else {
         const ring=selected==='saturn'||selected==='uranus'
-        const distance=size*(portrait?(ring?7.8:4.25)*height/width:ring?8:5.05)
+        const screenRatio=height/width
+        const distance=size*(portrait
+          ? Math.max(ring?12:7.8,(ring?7.8:4.25)*screenRatio)
+          : ring?Math.max(8,11.4*screenRatio):Math.max(5.05,5.4*screenRatio))
         offset.copy(center).negate()
         if(selected==='sun') offset.set(0,0,1)
         offset.applyAxisAngle(vertical,selected==='earth'?-.87:selected==='saturn'?-.35:.79)

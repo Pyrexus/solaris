@@ -25,5 +25,11 @@ function App(){
     </div>}
   </main>
 }
-if (!window.WebGL2RenderingContext) change({fallback:true})
+function supportsWebGL(){
+  if(!window.WebGL2RenderingContext) return false
+  const context=document.createElement('canvas').getContext('webgl2')
+  context?.getExtension('WEBGL_lose_context')?.loseContext()
+  return Boolean(context)
+}
+if (!supportsWebGL()) change({fallback:true})
 createRoot(document.getElementById('root')!).render(<App/>)
