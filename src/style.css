@@ -96,6 +96,7 @@ progress::-webkit-progress-value{background:var(--amber);transition:width .2s}
   .timeline,.scale{bottom:calc(83px + env(safe-area-inset-bottom));font-size:11px}.scale>button{padding:0 8px;gap:5px}.timeline>div.flex{padding:2px 4px}.rate{min-width:65px;gap:2px;margin:0;padding-left:5px}.label{font-size:10px}.tools>div{padding:1px}.tools{top:43%;right:6px}
 }
 @media(max-width:719px) and (orientation:portrait){
+  .ui:not(.focused) .tools{display:flex;top:auto;bottom:calc(156px + env(safe-area-inset-bottom));right:3%;transform:none}.ui:not(.focused) .tools>div{flex-direction:row}
   .details{left:2%;width:96%;top:auto;bottom:calc(147px + env(safe-area-inset-bottom));height:31%;padding:10px 17px}.details h1{font-size:26px}.details .mt-3{margin:0}.details p{margin:8px 0}.focused .tools{top:29%;left:6px}.notice{width:90%}
 }
 @media(max-width:365px){.scale>button svg:first-child,.rate svg{display:none}nav{gap:4px}}

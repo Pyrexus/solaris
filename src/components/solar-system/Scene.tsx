@@ -11,6 +11,7 @@ import { Belts, Orbit } from './Paths'
 
 const mobile=matchMedia('(pointer:coarse)').matches || navigator.hardwareConcurrency<=4
 const point=new Vector3()
+const pointToBody=new Vector3()
 function World(){
   const {selected,scientific,paths,progress,labels}=useSim()
   const [low,setLow]=useState(mobile)
@@ -46,7 +47,10 @@ function World(){
       const pixels=radius(body,scientific)*size.height*1.24/distance
       const left=(1+point.x)*size.width/2, top=(1-point.y)*size.height/2
       const labelY=top-pixels-17
-      const blocked=occupied.some(([otherX,otherY])=>Math.abs(left-otherX)<66&&Math.abs(labelY-otherY)<24)
+      const parent=body.parent&&byId[body.parent]
+      const behindParent=parent && parent.id!=='sun' && point.copy(locations[parent.id]).sub(camera.position).length()<distance && point.cross(pointToBody.subVectors(center,camera.position).normalize()).length()<radius(parent,scientific)
+      const blocked=behindParent||occupied.some(([otherX,otherY])=>Math.abs(left-otherX)<(size.width<600?45:66)&&Math.abs(labelY-otherY)<22)
+      point.copy(center).project(camera)
       const visible=point.z<1 && point.z> -1 && Math.abs(point.x)<1 && top>45 && top<size.height-65 && pixels<size.height*.15 && !blocked
       element.style.visibility=visible?'visible':'hidden'
       if(!visible) continue

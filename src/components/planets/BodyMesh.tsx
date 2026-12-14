@@ -73,16 +73,16 @@ export function BodyMesh({body, scientific, focused}: {body:Body, scientific:boo
         scale={id==='haumea'?[1.45,.72,1]:['phobos','deimos','proteus'].includes(id)?[1.24,.8,1]:1}
         onClick={event=>{if(event.delta<5){event.stopPropagation(); select(id)}}}
         onPointerOver={()=>document.body.style.cursor='pointer'} onPointerOut={()=>document.body.style.cursor=''}>
-        <shaderMaterial uniforms={uniforms} vertexShader={vertex} fragmentShader={surface}/>
+        <shaderMaterial onUpdate={material=>{material.uniforms=uniforms}} vertexShader={vertex} fragmentShader={surface}/>
       </mesh>
       {ringed&&<mesh>
         <ringGeometry args={id==='saturn'?[1.11,2.33,192]:[1.54,2,144]} onUpdate={geometry=>{if(!geometry.userData.flat){geometry.rotateX(-Math.PI/2); geometry.userData.flat=true}}}/>
-        <shaderMaterial uniforms={ringUniforms} vertexShader={vertex} fragmentShader={ringFragment} side={DoubleSide} transparent depthWrite={false}/>
+        <shaderMaterial onUpdate={material=>{material.uniforms=ringUniforms}} vertexShader={vertex} fragmentShader={ringFragment} side={DoubleSide} transparent depthWrite={false}/>
       </mesh>}
     </group>
     {id==='sun'&&<mesh ref={glow} raycast={()=>null}>
       <planeGeometry args={[10,10]}/>
-      <shaderMaterial uniforms={uniforms} vertexShader={vertex} fragmentShader={corona} blending={AdditiveBlending} transparent depthWrite={false}/>
+      <shaderMaterial onUpdate={material=>{material.uniforms=uniforms}} vertexShader={vertex} fragmentShader={corona} blending={AdditiveBlending} transparent depthWrite={false}/>
     </mesh>}
   </group>
 }

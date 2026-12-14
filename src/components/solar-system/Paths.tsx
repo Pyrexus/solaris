@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef } from 'react'
 import { useFrame } from '@react-three/fiber'
 import { BufferGeometry, Group, InstancedBufferAttribute, InstancedBufferGeometry, LineBasicMaterial, LineLoop, OctahedronGeometry, Vector3 } from 'three'
 import type { Body } from '../../data/bodies'
-import { axis, clock, locations } from '../../store/simulation'
+import { axis, clock, locations, useSim } from '../../store/simulation'
 import { pointOnOrbit } from '../../utils/orbits'
 
 export function Orbit({body, scientific, active}:{body:Body,scientific:boolean,active:boolean}){
@@ -13,7 +13,11 @@ export function Orbit({body, scientific, active}:{body:Body,scientific:boolean,a
     return new LineLoop(new BufferGeometry().setFromPoints(points),new LineBasicMaterial({color:active?'#ffb562':'#a0b9d7',transparent:true,opacity:active?.64:body.type==='Moon'?.14:.27,depthWrite:false}))
   },[body,scientific,active])
   useEffect(()=>()=>{line.geometry.dispose();line.material.dispose()},[line])
-  useFrame(()=>ref.current.position.copy(locations[body.parent!]))
+  useFrame(()=>{
+    ref.current.position.copy(locations[body.parent!])
+    const selected=useSim.getState().selected
+    line.material.opacity=active?.38:body.type==='Moon'?.13:selected?.06:.27
+  })
   return <group ref={ref}><primitive object={line} raycast={()=>null}/></group>
 }
 
@@ -39,9 +43,12 @@ export function Belts({scientific,low}:{scientific:boolean,low:boolean}){
   },[scientific,low])
   useEffect(()=>()=>geometry.dispose(),[geometry])
   const uniforms=useMemo(()=>({days:{value:0},size:{value:scientific?.12:.052}}),[scientific])
-  useFrame(()=>{uniforms.days.value=clock.days})
+  useFrame(()=>{
+    uniforms.days.value=clock.days
+    uniforms.size.value=(scientific?.12:.052)*(useSim.getState().selected?.25:1)
+  })
   return <mesh geometry={geometry} frustumCulled={false} raycast={()=>null}>
-    <shaderMaterial uniforms={uniforms} transparent depthWrite={false} vertexShader={`
+    <shaderMaterial onUpdate={material=>{material.uniforms=uniforms}} transparent depthWrite={false} vertexShader={`
       attribute vec4 orbit;
       uniform float days,size;
       varying float light;

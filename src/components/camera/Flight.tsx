@@ -28,7 +28,7 @@ export function Flight(){
     startShift.current=[...shift.current]
     if(initial.current) {
       initial.current=false
-      start.setFromSphericalCoords(54,1.18,3.72)
+      start.setFromSphericalCoords(overviewDistance(width,height,scientific)*1.12,1.18,3.72)
       camera.position.copy(start)
     }
     last.copy(center)
@@ -41,15 +41,15 @@ export function Flight(){
       progress.current=Math.min(1,progress.current+(reduced?1:elapsed*.78))
       const amount=MathUtils.smootherstep(progress.current,0,1)
       if(!body){
-        const distance=(scientific?515:46)*Math.max(1,1.57*height/width)
+        const distance=overviewDistance(width,height,scientific)
         offset.setFromSphericalCoords(distance,Math.PI/2-(portrait?.72:.39),3.72)
       } else {
         const ring=selected==='saturn'||selected==='uranus'
         const distance=size*(portrait?(ring?7.8:4.25)*height/width:ring?8:5.05)
         offset.copy(center).negate()
         if(selected==='sun') offset.set(0,0,1)
-        offset.applyAxisAngle(vertical,selected==='saturn'?-.45:.79)
-        offset.y=offset.length()*(ring?.34:.12)
+        offset.applyAxisAngle(vertical,selected==='earth'?-.87:selected==='saturn'?-.35:.79)
+        offset.y=offset.length()*(ring?-.28:.22)
         offset.setLength(distance)
       }
       orbit.target.lerpVectors(target,center,amount)
@@ -79,3 +79,6 @@ export function Flight(){
   return <OrbitControls ref={controls} makeDefault dampingFactor={.095} maxDistance={3600} onStart={()=>{progress.current=1}}/>
 }
 const vertical=new Vector3(0,1,0)
+function overviewDistance(width:number,height:number,scientific:boolean){
+  return scientific?Math.max(515,860*height/width):Math.max(49,87*height/width)
+}
