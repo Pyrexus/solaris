@@ -1,0 +1,35 @@
+.light-time {font-size:13px; font-variant-numeric:tabular-nums}
+.light-time small {display:block; padding:3px 36px 0 0}
+.modal .light-time h1 {margin:5px 32px 10px 0; font-size:26px; line-height:1.25}
+.light-time output,.light-date,.light-endpoints,.light-actions {display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:3px 9px}
+.light-time output {align-items:baseline; color:#c5cbd5}
+.light-time strong {font:20px var(--mono); color:var(--amber); letter-spacing:-.7px}
+.light-map {display:block; width:100%; height:auto; margin:9px 0 13px; background:radial-gradient(ellipse at center,#101726,#050811); border-radius:12px; border:1px solid #ffffff10}
+.light-map text {font-size:12px; font-weight:650; fill:#f7f8fc; stroke:#0b101c; stroke-width:3px; paint-order:stroke}
+.light-date,.light-endpoints {color:#b8bfcb; font:11px var(--mono)}
+.light-time input[type=date],.light-time input[readonly] {font:13px var(--mono); color:white; background:#ffffff05; border:1px solid var(--edge); border-radius:8px; padding:6px 9px}
+.light-time input[type=date] {width:155px; height:36px}
+.light-time input[type=range] {display:block; cursor:pointer; accent-color:var(--amber); padding:0; height:34px; margin-top:3px}
+.light-time p {font-size:12px; line-height:1.55; margin:13px 0 16px}
+.light-time p[role=alert] {color:var(--amber)}
+.light-actions {gap:8px}
+.light-actions button {height:39px; font-size:12px; gap:6px; padding:0 10px; border:1px solid var(--edge); flex:1 0 auto}
+.light-actions button:first-child {background:var(--amber); color:#19100a; flex-grow:2}
+.light-actions button:first-child:hover {background:#ffc589}
+.light-actions button:disabled {opacity:.5; cursor:default}
+.light-actions svg {width:16px; height:16px}
+.light-time label {display:block; margin-top:10px; color:var(--muted)}
+.light-time input[readonly] {display:block; margin-top:5px; user-select:all}
+@media(max-width:390px){
+  .light-map text {font-size:15px}
+  .modal .light-time h1 {font-size:23px}
+  .light-time input[type=date] {width:144px}
+  .light-time output {font-size:12px}
+}
+@media(max-width:350px){
+  .modal.panel.light-time {padding:17px}
+  .modal.light-time .close {top:14px; right:14px}
+  .light-actions button {padding:0 7px}
+  .light-actions button:first-child svg {display:none}
+  .light-time p {margin:10px 0 12px}
+}

@@ -5,6 +5,7 @@ body{background:#020307;color:#f7f8fc;user-select:none}
 button,a{cursor:pointer;display:inline-flex;justify-content:center;align-items:center;gap:8px;transition:background .18s,color .18s;border-radius:8px;font-weight:600}
 button{min-height:34px;min-width:34px}
 button:hover,a:hover{background:#ffffff0d;color:white}
+button:disabled{opacity:.4;cursor:default}
 button:focus-visible,input:focus-visible{outline:2px solid var(--amber)}
 button[aria-pressed=true],a,small,.back{color:var(--amber)}
 svg{width:18px;height:18px;stroke-width:1.65;flex-shrink:0}
@@ -59,9 +60,15 @@ dt,.catalog span,.scale span{color:var(--muted)}
 dd{text-align:right;font-weight:600}
 .chips{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}
 .chips button{font-size:11px;min-height:27px;border:1px solid var(--edge);padding:0 9px}
-.scrim{position:fixed;inset:0;background:#010207ad;z-index:6}
+.scrim{position:fixed;inset:0;background:#010207ad;z-index:8}
 .scrim.clear{z-index:3;background:transparent}
 .modal{position:absolute;z-index:9;left:50%;top:50%;translate:-50% -50%;width:min(430px,93%);max-height:75%;padding:30px}
+.modal.light-time{width:min(480px,93%);max-height:90dvh;padding:24px}
+.experiments{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+.experiments button,.belt-back{background:#211b19;color:var(--amber);border:1px solid #ffb46738;font-size:12px;padding:7px 10px;flex:1 0 auto}
+.experiments svg{width:16px}
+.experiments button:hover,.belt-back:hover{background:#32251d}
+.belt-back{position:absolute;top:92px;left:3%;background:var(--bg);border-radius:12px}
 .close{position:absolute;top:20px;right:20px}
 .modal h1{margin-top:14px}
 a{font-size:12px;padding:6px 0;display:flex;justify-content:space-between}
@@ -97,9 +104,11 @@ progress::-webkit-progress-value{background:var(--amber);transition:width .2s}
 }
 @media(max-width:719px) and (orientation:portrait){
   .ui:not(.focused) .tools{display:flex;top:auto;bottom:calc(156px + env(safe-area-inset-bottom));right:3%;transform:none}.ui:not(.focused) .tools>div{flex-direction:row}
-  .details{left:2%;width:96%;top:auto;bottom:calc(147px + env(safe-area-inset-bottom));height:31%;padding:10px 17px}.details h1{font-size:26px}.details .mt-3{margin:0}.details p{margin:8px 0}.focused .tools{top:29%;left:6px}.notice{width:90%}
+  .details{left:2%;width:96%;top:auto;bottom:calc(147px + env(safe-area-inset-bottom));height:31%;padding:10px 17px}.details h1{font-size:26px}.details .mt-3{margin:0}.details p{margin:8px 0}.focused .tools{top:26%;left:6px}.notice{width:90%}
 }
-@media(max-width:365px){.scale>button svg:first-child,.rate svg{display:none}nav{gap:4px}}
+@media(max-width:365px){.scale>button svg:first-child,.rate svg{display:none}nav{gap:4px}.modal{padding:19px}.experiments button{font-size:11px;gap:4px;padding:7px 5px}.close{top:12px;right:12px}.timeline{left:2%}.scale{right:2%}.scale>button{padding:0 5px}.timeline button:not(.rate){min-width:30px}}
+@media(max-width:719px) and (orientation:portrait){.belt-back{top:70px}.focused .tools{top:calc(34.5% - 41px);transform:translateY(-50%)}}
+@media(max-width:719px) and (orientation:portrait) and (max-height:660px){.focused .tools{top:69px;transform:none;gap:4px}.focused .tools button{min-height:29px;min-width:29px}.focused .tools>div{gap:0}.details{height:28%}}
 @media(max-height:600px) and (orientation:landscape){
   header{padding:6px 3%}.tools{top:43%;display:flex}.dock{bottom:5px}.dock button{height:45px}.dock i{width:20px;height:20px}.scale,.timeline{bottom:69px}.details{top:52px;max-height:calc(100% - 167px)}.modal{max-height:82%}.brand{font-size:15px}.label{font-size:10px}
 }

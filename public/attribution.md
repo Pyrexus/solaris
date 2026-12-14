@@ -5,6 +5,9 @@ atmospheres and motion. Color, brightness and contrast vary with the lighting
 model. The maps illustrate surface or atmospheric features and can contain
 reconstructed terrain, especially where spacecraft coverage is incomplete.
 
+The WebP versions in `preview/` and `dock/` are reduced copies of the images
+credited below. Previews are 512 or 256 pixels wide and dock icons are 64 pixels wide.
+
 ## Solar System Scope
 
 [Solar System Scope texture collection](https://www.solarsystemscope.com/textures/)
@@ -19,12 +22,17 @@ The following files in `textures/` use the collection's 2K maps.
 | sun.jpg, mercury.jpg, moon.jpg, mars.jpg | Corresponding 2K JPEGs, recompressed |
 | venus.jpg | 2k_venus_atmosphere.jpg |
 | earth.jpg, night.jpg | 2k_earth_daymap.jpg and 2k_earth_nightmap.jpg |
+| earth-normal.webp, earth-specular.webp | 2k Earth normal and specular maps, converted to WebP |
 | clouds.jpg | 2k_earth_clouds.jpg, converted to grayscale and recompressed |
 | jupiter.jpg, saturn.jpg, uranus.jpg, neptune.jpg | Corresponding 2K JPEGs |
 | rings.png | 2k_saturn_ring_alpha.png |
 | ceres.jpg, eris.jpg, haumea.jpg, makemake.jpg | Corresponding 2K fictional maps, resized to 1024 × 512 and recompressed |
 
 The four fictional dwarf planet maps are artistic interpretations.
+
+The four 4096 × 2048 WebP maps in `textures/detail/` are resized from the same
+collection's 8K originals, `8k_earth_daymap.jpg`, `8k_mars.jpg`, `8k_mercury.jpg`
+and `8k_moon.jpg`. The asteroid shapes and surface grain are generated in code.
 
 ## NASA
 

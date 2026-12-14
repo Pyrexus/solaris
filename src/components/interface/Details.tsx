@@ -34,7 +34,7 @@ export function Details({body}:{body:Body}){
       <dt>Temperature</dt><dd>{body.temperature}</dd>
       <dt>Atmosphere</dt><dd>{body.atmosphere}</dd>
     </dl>
-    {moons.length>0&&<><small>Explore moons</small><div className="chips">{moons.map(moon=><button key={moon.id} onClick={()=>select(moon.id)}>{moon.name}</button>)}</div></>}
+    {moons.length>0&&<><div className="flex items-center justify-between"><small>Explore moons</small>{body.moons!==undefined&&<small>{moons.length} shown · {body.moons} known</small>}</div><div className="chips">{moons.map(moon=><button key={moon.id} onClick={()=>select(moon.id)}>{moon.name}</button>)}</div></>}
     {parent&&body.type==='Moon'&&<button className="back" onClick={()=>select(parent.id)}><ArrowLeft/> {parent.name}</button>}
   </aside>
 }

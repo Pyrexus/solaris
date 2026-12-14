@@ -12,10 +12,19 @@ Confirmed moon counts are a snapshot of the JPL catalog consulted on December 14
 
 The simulation advances the mean anomaly uniformly in time and solves Kepler’s equation for each elliptical orbit. Orbits are fixed and share one simulation clock. The solar system reference epoch is noon on January 1, 2000 (J2000). Dwarf planet elements are propagated from their own epochs. Positions are approximate and unsuitable for predicting transits, eclipses or spacecraft trajectories.
 
-The Earth–Moon barycenter approximates Earth’s orbit. The Moon uses the ecliptic as its reference plane. Other satellites use the parent equator as an approximation to their reference planes. Spin axes and initial surface longitudes are illustrative. Moons use synchronous spin periods. Where pole data are uncertain, the model uses an upright axis. The model omits orbital precession, gravitational perturbations, barycentric wobble and light travel time.
+The Earth–Moon barycenter approximates Earth’s orbit. Earth's pole is oriented to reproduce seasonal changes in sunlight. Other pole directions and initial surface longitudes are illustrative. The Moon uses the ecliptic as its reference plane. Other satellites use the parent equator as an approximation. The model keeps the same hemisphere of each moon facing its parent, with a similar coupling for Pluto and Charon. It omits precession, perturbations, barycentric wobble and light travel time in the 3D scene.
+
+Presentation mode exaggerates sizes and compresses orbits. Select a planet to see its moons. Nearby systems whose enlarged orbits could overlap are hidden while focused. Scientific mode keeps all worlds present at a common scale. Belt particles are enlarged in both modes. The main belt and Kuiper belt use generated orbits, shapes and surface textures. The close-up follows an illustrative asteroid at 2.57 AU. Apparent crowding is exaggerated for visibility.
+
+## Earth to Mars
+
+The radio delay tool divides the three-dimensional center-to-center distance at noon UTC by the speed of light in vacuum (299,792.458 km/s). It uses distances in kilometers regardless of the display scale. It ignores motion during transmission, interference, routing and processing delays.
+
+For comparison, we checked all 730 daily samples in 2026 and 2027 against [JPL Horizons geometric vectors](https://ssd-api.jpl.nasa.gov/doc/horizons.html) from Earth's center to Mars (target 499, center 500@399, VEC_CORR=NONE). The maximum difference between the two range-based estimates was 0.293 seconds. The closest sampled day differed by one day. Use an ephemeris for event timing.
 
 ## Sources
 
+- [JPL astrodynamic parameters](https://ssd.jpl.nasa.gov/astro_par.html) gives the speed of light and astronomical unit.
 - [JPL approximate planetary positions](https://ssd.jpl.nasa.gov/planets/approx_pos.html) supplies the J2000 orbital elements from Table 1. SOLARIS holds these elements fixed except for orbital phase.
 - [JPL Small-Body Database](https://ssd-api.jpl.nasa.gov/doc/sbdb.html) supplies osculating elements for Ceres (1), Haumea (136108), Makemake (136472) and Eris (136199) at JD 2461200.5 and Pluto (134340) at JD 2457588.5.
 - [JPL planetary physical parameters](https://ssd.jpl.nasa.gov/planets/phys_par.html) and [NASA planetary fact sheets](https://nssdc.gsfc.nasa.gov/planetary/planetfact.html) provide mean radii, rotation, tilt and orbital periods.

@@ -1,90 +1,156 @@
-import { useEffect, useMemo, useRef } from 'react'
-import { useFrame } from '@react-three/fiber'
-import { AdditiveBlending, Color, DoubleSide, Group, Mesh, RepeatWrapping, SphereGeometry, SRGBColorSpace, TextureLoader, Vector3 } from 'three'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { useFrame, useThree } from '@react-three/fiber'
+import { AdditiveBlending, Color, DoubleSide, Group, Mesh, RepeatWrapping, SRGBColorSpace, SphereGeometry, Texture, TextureLoader, Vector3 } from 'three'
 import type { Body } from '../../data/bodies'
-import { change, clock, locations, radius, select } from '../../store/simulation'
+import { change, clock, locations, mainBodies, radius, select, useSim } from '../../store/simulation'
 import { ringFragment, vertex, surface } from '../../shaders/surface'
 import { corona } from '../../shaders/corona'
+import { poleOrientation, orientBody } from './orientation'
 
 const kinds: Record<string, number> = {sun:1, earth:2, jupiter:3, saturn:4}
 const atmosphere: Record<string,string> = {earth:'#459bff', venus:'#ffba67', mars:'#c4774b', jupiter:'#a19b93', saturn:'#dac599', uranus:'#73e0fc', neptune:'#517cff', titan:'#e29043'}
 const colors: Record<string,string> = {venus:'#edbc75',earth:'#4676c4',mars:'#c7623d',jupiter:'#d5ae8d',saturn:'#dcc295',uranus:'#6cc5dd',neptune:'#366ad2'}
 const mapped = new Set('moon io europa ganymede callisto titan triton rhea enceladus'.split(' '))
+const fourK = new Set(['earth','moon','mercury','mars'])
 const loader = new TextureLoader()
 const detail = new SphereGeometry(1,112,64)
 const standard = new SphereGeometry(1,40,24)
-let loaded = 0
+const primaryIds = new Set(mainBodies.map(body=>body.id))
+const initialFinished = new Set<string>()
+const initialCount = primaryIds.size + 3
 
-export function BodyMesh({body, scientific, focused}: {body:Body, scientific:boolean, focused:boolean}) {
+function mapSlot(){
+  return {value:null as Texture|null, preview:null as Texture|null, full:null as Texture|null, ready:{value:0}}
+}
+type Asset = { name:string; slot:ReturnType<typeof mapSlot>; linear?:boolean }
+
+// Keep the preview bound until the full image is decoded, even if network
+// responses arrive out of order. On release, fall back to the other layer.
+function loadMaps(assets:Asset[], layer:'preview'|'full', anisotropy:number, invalidate:()=>void, initial=false){
+  let active=true
+  const release=assets.map(({name,slot,linear})=>{
+    function bind(texture:Texture|null){
+      slot[layer]=texture
+      slot.value=slot.full ?? slot.preview
+      slot.ready.value=Number(Boolean(slot.value))
+    }
+    function finish(){
+      if(!active)return
+      if(initial && !initialFinished.has(name)){
+        initialFinished.add(name)
+        change({progress:Math.round(initialFinished.size*100/initialCount)})
+      }
+      invalidate()
+    }
+    const texture=loader.load('/textures/'+name,loaded=>{
+      if(!active)return
+      if(name!=='rings.png')loaded.wrapS=RepeatWrapping
+      if(!linear)loaded.colorSpace=SRGBColorSpace
+      loaded.anisotropy=anisotropy
+      bind(loaded)
+      finish()
+    },undefined,finish)
+    return ()=>{bind(null);texture.dispose()}
+  })
+  return ()=>{
+    active=false
+    release.forEach(dispose=>dispose())
+    if(release.length)invalidate()
+  }
+}
+
+export function BodyMesh({body, scientific, focused, visible=true}: {body:Body, scientific:boolean, focused:boolean, visible?:boolean}) {
   const root = useRef<Group>(null!)
   const mesh = useRef<Mesh>(null!)
   const glow = useRef<Mesh>(null!)
-  const {id, type} = body
+  const detailMode = useRef(false)
+  const anisotropy = useThree(state=>Math.min(8,state.gl.capabilities.getMaxAnisotropy()))
+  const largeMaps = useThree(state=>state.gl.capabilities.maxTextureSize>=4096 && state.size.width>=960 && !matchMedia('(pointer:coarse)').matches)
+  const invalidate = useThree(state=>state.invalidate)
+  const [highDetail,setHighDetail] = useState(false)
+  const {id,type} = body
   const isMoon = type === 'Moon'
   const ringed = id==='saturn'||id==='uranus'
+  const primary = primaryIds.has(id)
   const size = radius(body,scientific)
-  const uniforms = useMemo(()=>({
-    atlas:{value:null}, night:{value:null}, clouds:{value:null}, rings:{value:null},
-    loaded:{value:0}, hasNight:{value:0}, hasClouds:{value:0}, time:{value:0},
-    kind:{value:kinds[id]||0}, lightDir:{value:new Vector3()},
-    tint:{value:new Color(colors[id]||'#b6ada4')}, air:{value:new Color(atmosphere[id]||'#000000')},
-  }),[id])
-  const ringUniforms=useMemo(()=>({rings:uniforms.rings, loaded:{value:0},uranus:{value:Number(id==='uranus')},lightDir:{value:new Vector3()}}),[uniforms,id])
-  const primary = !isMoon && type!=='Dwarf planet'
+  const pole = useMemo(()=>poleOrientation(body),[body])
+  const inversePole = useMemo(()=>pole.clone().invert(),[pole])
+  const uniforms = useMemo(()=>{
+    const atlas=mapSlot(), clouds=mapSlot(), night=mapSlot(), rings=mapSlot()
+    const normalMap=mapSlot(), specularMap=mapSlot()
+    return {
+      atlas, clouds, night, rings, normalMap, specularMap,
+      loaded:atlas.ready, hasClouds:clouds.ready, hasNight:night.ready,
+      hasNormal:normalMap.ready, hasSpecular:specularMap.ready, time:{value:0},
+      kind:{value:kinds[id]||0}, lightDir:{value:new Vector3()},
+      tint:{value:new Color(colors[id]||'#b6ada4')}, air:{value:new Color(atmosphere[id]||'#000000')},
+    }
+  },[id])
+  const ringUniforms=useMemo(()=>({rings:uniforms.rings, loaded:uniforms.rings.ready, uranus:{value:Number(id==='uranus')}, lightDir:{value:new Vector3()}}),[uniforms,id])
+
   useEffect(()=>{
-    if (!primary && !focused) return
-    let active=true
-    function load(name:string, target:{value:unknown}, ready:{value:number}, progress=false){
-      const finish=()=>{if(active && progress) change({progress:Math.min(100,Math.round(++loaded*100/9))})}
-      return loader.load('/textures/'+name+(name==='rings'?'.png':'.jpg'), texture=>{
-        if(!active) return
-        if(name!=='rings') texture.wrapS=RepeatWrapping
-        if(name!=='clouds') texture.colorSpace=SRGBColorSpace
-        target.value=texture
-        ready.value=1
-        finish()
-      },undefined,finish)
-    }
-    const maps: import('three').Texture[]=[]
-    if(!isMoon||mapped.has(id)) maps.push(load(id,uniforms.atlas,uniforms.loaded,primary))
-    if(id==='earth') maps.push(load('clouds',uniforms.clouds,uniforms.hasClouds),load('night',uniforms.night,uniforms.hasNight))
-    if(id==='saturn') maps.push(load('rings',uniforms.rings,ringUniforms.loaded))
-    return ()=>{
-      active=false
-      for(const texture of maps) texture.dispose()
-      uniforms.loaded.value=0
-      uniforms.atlas.value=null
-    }
-  },[uniforms,ringUniforms,primary,focused && !primary,isMoon,id])
+    const assets:Asset[]=[]
+    if(primary)assets.push({name:'preview/'+id+'.webp',slot:uniforms.atlas})
+    if(id==='earth')assets.push(
+      {name:'preview/clouds.webp',slot:uniforms.clouds,linear:true},
+      {name:'preview/night.webp',slot:uniforms.night},
+    )
+    if(id==='saturn')assets.push({name:'rings.png',slot:uniforms.rings})
+    return loadMaps(assets,'preview',anisotropy,invalidate,true)
+  },[primary,id,uniforms,anisotropy,invalidate])
+
+  useEffect(()=>{
+    if(primary || (isMoon&&(!focused||!mapped.has(id))))return
+    return loadMaps([{name:'preview/'+id+'.webp',slot:uniforms.atlas}],'preview',anisotropy,invalidate)
+  },[primary,id,isMoon,focused,uniforms,anisotropy,invalidate])
+
+  useEffect(()=>{
+    if(!highDetail || (isMoon&&!mapped.has(id)))return
+    const name=largeMaps&&fourK.has(id)?'detail/'+id+'.webp':id+'.jpg'
+    const assets:Asset[]=[{name,slot:uniforms.atlas}]
+    if(id==='earth')assets.push(
+      {name:'clouds.jpg',slot:uniforms.clouds,linear:true},
+      {name:'night.jpg',slot:uniforms.night},
+      {name:'earth-normal.webp',slot:uniforms.normalMap,linear:true},
+      {name:'earth-specular.webp',slot:uniforms.specularMap,linear:true},
+    )
+    return loadMaps(assets,'full',anisotropy,invalidate)
+  },[highDetail,id,isMoon,largeMaps,uniforms,anisotropy,invalidate])
+
   useFrame(({camera})=>{
     const center=locations[id]
+    const {selected,ready}=useSim.getState()
+    // Only promote a passing planet in free flight. A selected satellite also
+    // needs a detailed parent, while its distant siblings can stay lightweight.
+    const near=!selected&&camera.position.distanceToSquared(center)<(size*(detailMode.current?14:10))**2
+    const want=visible&&ready&&(selected===id||(focused&&!isMoon)||near)
+    if(detailMode.current!==want){
+      detailMode.current=want
+      setHighDetail(want)
+    }
+    if(!visible)return
     root.current.position.copy(center)
-    const spin=clock.days*24/body.rotation*Math.PI*2 % (2*Math.PI)
-    mesh.current.rotation.y=spin
+    mesh.current.rotation.y=orientBody(body,clock.days,center,uniforms.lightDir.value,ringed?ringUniforms.lightDir.value:undefined)
     uniforms.time.value=clock.days*8
-    const light=uniforms.lightDir.value.copy(center).negate().normalize().applyAxisAngle(zAxis,-body.tilt*Math.PI/180)
-    if(ringed) ringUniforms.lightDir.value.copy(light)
-    light.applyAxisAngle(yAxis,-spin)
-    if(glow.current) glow.current.quaternion.copy(camera.quaternion)
+    if(glow.current)glow.current.quaternion.copy(camera.quaternion).premultiply(inversePole)
   })
-  return <group ref={root} scale={size}>
-    <group rotation-z={body.tilt*Math.PI/180}>
-      <mesh ref={mesh} geometry={focused?detail:standard} dispose={null}
+  return <group ref={root} visible={visible} position={locations[id]} scale={size}>
+    <group quaternion={pole}>
+      <mesh ref={mesh} geometry={focused||highDetail?detail:standard} dispose={null}
         scale={id==='haumea'?[1.45,.72,1]:['phobos','deimos','proteus'].includes(id)?[1.24,.8,1]:1}
-        onClick={event=>{if(event.delta<5){event.stopPropagation(); select(id)}}}
-        onPointerOver={()=>document.body.style.cursor='pointer'} onPointerOut={()=>document.body.style.cursor=''}>
+        onClick={visible?event=>{if(event.delta<5){event.stopPropagation(); select(id)}}:undefined}
+        onPointerOver={visible?()=>{document.body.style.cursor='pointer'}:undefined}
+        onPointerOut={visible?()=>{document.body.style.cursor=''}:undefined}>
         <shaderMaterial onUpdate={material=>{material.uniforms=uniforms}} vertexShader={vertex} fragmentShader={surface}/>
       </mesh>
       {ringed&&<mesh>
         <ringGeometry args={id==='saturn'?[1.11,2.33,192]:[1.54,2,144]} onUpdate={geometry=>{if(!geometry.userData.flat){geometry.rotateX(-Math.PI/2); geometry.userData.flat=true}}}/>
         <shaderMaterial onUpdate={material=>{material.uniforms=ringUniforms}} vertexShader={vertex} fragmentShader={ringFragment} side={DoubleSide} transparent depthWrite={false}/>
       </mesh>}
+      {id==='sun'&&<mesh ref={glow} raycast={()=>null}>
+        <planeGeometry args={[10,10]}/>
+        <shaderMaterial onUpdate={material=>{material.uniforms=uniforms}} vertexShader={vertex} fragmentShader={corona} blending={AdditiveBlending} transparent depthWrite={false}/>
+      </mesh>}
     </group>
-    {id==='sun'&&<mesh ref={glow} raycast={()=>null}>
-      <planeGeometry args={[10,10]}/>
-      <shaderMaterial onUpdate={material=>{material.uniforms=uniforms}} vertexShader={vertex} fragmentShader={corona} blending={AdditiveBlending} transparent depthWrite={false}/>
-    </mesh>}
   </group>
 }
-const yAxis=new Vector3(0,1,0)
-const zAxis=new Vector3(0,0,1)
